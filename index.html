@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Безопасный Солнечный город</title>
+    
+    <!-- Подключаем стили карты -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    
+    <style>
+        /* Подключаем шрифт */
+        @import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600&display=swap');
+
+        /* СКРЫВАЕМ ФЛАГ ИЗ УГЛА КАРТЫ */
+        .leaflet-attribution-flag {
+            display: none !important;
+        }
+
+        html { scroll-behavior: smooth; }
+        
+        body { 
+            font-family: 'Fredoka', sans-serif; 
+            margin: 0; 
+            padding: 0; 
+            background-color: #DCCD8B; /* Master Key */
+            color: #7F3B25; /* Roycroft Copper Red */
+        }
+
+        /* ШАПКА */
+        header { 
+            text-align: center; 
+            padding: 30px 20px; 
+            background-color: #B57056; /* Sunburn */
+            color: #DCCD8B; 
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.15); 
+        }
+        header h1 { margin: 0 0 10px 0; font-size: 2.5em; letter-spacing: 1px; font-weight: 600; }
+        header p { margin: 0; font-size: 1.1em; opacity: 0.9; }
+
+        /* КНОПКИ ФИЛЬТРОВ */
+        .filter-bar { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; margin: 25px auto 15px auto; width: 90%; max-width: 1000px; }
+        .filter-btn { 
+            padding: 10px 22px; 
+            border-radius: 30px; 
+            border: 2px solid #7F3B25; 
+            background-color: #7F3B25; 
+            color: #DCCD8B; 
+            font-family: inherit; 
+            font-size: 1em; 
+            font-weight: 600; 
+            cursor: pointer; 
+            transition: all 0.2s ease; 
+        }
+        .filter-btn.active { 
+            background-color: #A7993C; /* Prickly Pear */
+            border-color: #A7993C;
+            color: #FAF6E6; 
+        }
+
+        /* КАРТА */
+        #map { height: 450px; width: 90%; margin: 0 auto 15px auto; border-radius: 20px; box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2); border: 5px solid #A7993C; }
+        .map-status { text-align: center; font-size: 1em; margin: 0 auto 25px auto; color: #7F3B25; font-weight: 600; }
+
+        /* ФОРМА ДОБАВЛЕНИЯ */
+        .form-container { width: 90%; max-width: 500px; margin: 0 auto 40px auto; background-color: rgba(255, 255, 255, 0.45); padding: 25px; border-radius: 20px; border: 3px solid #A7993C; box-shadow: 0 8px 18px rgba(0, 0, 0, 0.1); box-sizing: border-box; }
+        .form-container h3 { margin: 0 0 10px 0; color: #47548D; text-align: center; font-size: 1.5em; }
+        .coords-status { font-size: 0.95em; color: #47548D; margin-bottom: 15px; text-align: center; font-weight: 600; }
+        .form-group { margin-bottom: 12px; }
+        .form-group input, .form-group select, .form-group textarea { width: 100%; padding: 12px 15px; border-radius: 12px; border: 2px solid #A7993C; background-color: #FAF6E6; color: #7F3B25; font-family: inherit; font-size: 1em; box-sizing: border-box; outline: none; }
+        .form-group input:focus, .form-group select:focus, .form-group textarea:focus { border-color: #47548D; }
+        
+        /* КНОПКА ДОБАВИТЬ НА КАРТУ */
+        .submit-btn { 
+            width: 100%; padding: 14px; 
+            background-color: #7F3B25; color: #DCCD8B; 
+            border: none; border-radius: 50px; 
+            font-family: inherit; font-size: 1.1em; font-weight: 600; 
+            cursor: pointer; box-shadow: 0 6px 12px rgba(127, 59, 37, 0.3); 
+            transition: all 0.25s ease; 
+        }
+        .submit-btn:hover { background-color: #5E3B25; transform: translateY(-2px); }
+        
+        .delete-popup-btn { margin-top: 8px; padding: 5px 10px; background-color: #47548D; color: #fff; border: none; border-radius: 8px; font-family: inherit; font-size: 0.85em; cursor: pointer; width: 100%; }
+      /* ССЫЛКА ВНИЗ */
+        .button-wrapper { text-align: center; margin-bottom: 50px; }
+        .scroll-btn { display: inline-flex; align-items: center; gap: 12px; padding: 16px 40px; background-color: #7F3B25; color: #DCCD8B; text-decoration: none; border-radius: 50px; font-size: 1.2em; font-weight: 600; box-shadow: 0 8px 15px rgba(127, 59, 37, 0.3); transition: all 0.3s ease; border: 2px solid transparent; }
+        .scroll-btn:hover { transform: translateY(-4px); box-shadow: 0 12px 25px rgba(127, 59, 37, 0.4); background-color: #5E3B25; }
+        .arrow { font-size: 1.2em; display: inline-block; animation: bounce 2s infinite; }
+        @keyframes bounce { 0%, 20%, 50%, 80%, 100% { transform: translateY(0); } 40% { transform: translateY(6px); } 60% { transform: translateY(3px); } }
+
+        /* БЛОК О ПРОЕКТЕ */
+        #about-project { background-color: #DCCD8B; padding: 60px 20px; border-top: 4px dashed #A7993C; text-align: center; }
+        #about-project h2 { color: #47548D; font-size: 2.2em; margin-top: 0; margin-bottom: 20px; }
+        #about-project p { max-width: 600px; margin: 0 auto 20px auto; line-height: 1.6; font-size: 1.1em; color: #7F3B25; text-align: left; }
+        .back-link { display: inline-block; margin-top: 30px; color: #47548D; text-decoration: none; font-weight: bold; border-bottom: 2px solid #47548D; transition: opacity 0.2s; cursor: pointer; }
+        .back-link:hover { opacity: 0.7; }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>Безопасный Солнечный город</h1>
+        <p>Аудит безопасности городской среды: выявление опасных и комфортных мест</p>
+    </header>
+
+    <div class="filter-bar">
+        <button class="filter-btn active" data-filter="all">Все метки</button>
+        <button class="filter-btn" data-filter="safe">🟢 Безопасные</button>
+        <button class="filter-btn" data-filter="danger">🔴 Опасные</button>
+    </div>
+
+    <div id="map"></div>
+    <p id="map-status" class="map-status">💡 Нажмите на карту, чтобы выбрать место</p>
+
+    <div class="form-container">
+        <h3>Добавить свою точку</h3>
+        <div id="coords-status" class="coords-status">Сначала ткните пальцем в нужное место на карте</div>
+        
+        <form id="point-form">
+            <input type="hidden" id="lat" required>
+            <input type="hidden" id="lng" required>
+
+            <div class="form-group">
+                <select id="point-type">
+                    <option value="danger">🔴 Некомфортно / темно</option>
+                    <option value="safe">🟢 Светло и безопасно</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <input type="text" id="point-title" placeholder="Название (например: Арка у дома №12)" required>
+            </div>
+
+            <div class="form-group">
+                <textarea id="point-desc" rows="2" placeholder="Короткий комментарий..." required></textarea>
+            </div>
+
+            <button type="submit" id="submit-btn" class="submit-btn">Добавить на карту</button>
+        </form>
+    </div>
+
+    <div class="button-wrapper">
+        <a href="#about-project" class="scroll-btn">
+            Подробнее о проекте
+            <span class="arrow">↓</span>
+        </a>
+    </div>
+
+    <div id="about-project">
+        <h2>О проекте</h2>
+        <p>
+            Каждый день, возвращаясь домой, девушки сталкиваются с местами, где чувствуют себя небезопасно: плохое освещение, глухие арки или безлюдные пустыри. Этот сайт — инструмент для <b>аудита (проверки) безопасности</b> нашего микрорайона.
+        </p>
+        <p>
+            С его помощью мы собираем данные: красные метки показывают проблемные зоны, а зеленые — удачные примеры городской среды. Нажмите на карту, чтобы добавить свою точку и помочь собрать честные данные!
+        </p>
+        <p>
+            <b>Что будет дальше?</b><br>
+          Собрав карту, я проанализирую самые опасные точки и использую эти данные как основу для своего следующего шага — разработки архитектурного концепта по улучшению освещения и видимости. Цель проекта — привлечь внимание к проблеме и показать, как данные могут помочь сделать наш район комфортнее.
+        </p>
+        
+        <div style="text-align: center;">
+            <a href="javascript:void(0);" onclick="window.scrollTo({top: 0, behavior: 'smooth'});" class="back-link">↑ Вернуться наверх</a>
+        </div>
+    </div>
+
+    <!-- Подключаем скрипт карты -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    
+    <script>
+        // Карта центрируется на Баки Урманче / Рауиса Гареева
+        const map = L.map('map').setView([55.730418, 49.178221], 16); 
+
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '© OpenStreetMap'
+        }).addTo(map);
+
+        // СОЗДАЕМ КРАСИВЫЕ МАРКЕРЫ В ЦВЕТАХ ТВОЕЙ ПАЛИТРЫ (SVG)
+        // Кирпичный (Roycroft Copper Red) для опасных
+        const dangerIcon = L.divIcon({
+            className: 'custom-marker',
+            html: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 36" width="30" height="45"><path fill="#7F3B25" d="M12 0C5.373 0 0 5.373 0 12c0 9 12 24 12 24s12-15 12-24c0-6.627-5.373-12-12-12zm0 17a5 5 0 110-10 5 5 0 010 10z"/></svg>`,
+            iconSize: [30, 45],
+            iconAnchor: [15, 45],
+            popupAnchor: [0, -40]
+        });
+
+        // Хаки (Prickly Pear) для безопасных
+        const safeIcon = L.divIcon({
+            className: 'custom-marker',
+            html: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 36" width="30" height="45"><path fill="#A7993C" d="M12 0C5.373 0 0 5.373 0 12c0 9 12 24 12 24s12-15 12-24c0-6.627-5.373-12-12-12zm0 17a5 5 0 110-10 5 5 0 010 10z"/></svg>`,
+            iconSize: [30, 45],
+            iconAnchor: [15, 45],
+            popupAnchor: [0, -40]
+        });
+
+        // Синий (Mozart) для временной метки при клике
+        const tempIcon = L.divIcon({
+            className: 'custom-marker',
+            html: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 36" width="30" height="45"><path fill="#47548D" d="M12 0C5.373 0 0 5.373 0 12c0 9 12 24 12 24s12-15 12-24c0-6.627-5.373-12-12-12zm0 17a5 5 0 110-10 5 5 0 010 10z"/></svg>`,
+            iconSize: [30, 45],
+            iconAnchor: [15, 45],
+            popupAnchor: [0, -40]
+        });
+
+        const markersLayer = L.layerGroup().addTo(map);
+
+        // Стартовые метки (поставлены прямо в твой двор)
+        const defaultPoints = [
+            { id: 'default-1', lat: 55.7535, lng: 49.1870, type: 'danger', title: 'Проблемное место', desc: 'Пример опасной точки (можно удалить).' },
+            { id: 'default-2', lat: 55.7542, lng: 49.1885, type: 'safe', title: 'Хорошее место', desc: 'Пример безопасной точки (можно удалить).' }
+        ];
+
+        let allPoints = [];
+        let currentFilter = 'all';
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function renderAllMarkers() {
+            markersLayer.clearLayers();
+            allPoints
+                .filter(function(p) { return currentFilter === 'all' || p.type === currentFilter; })
+                .forEach(function(point) {
+                    const icon = point.type === 'safe' ? safeIcon : dangerIcon;
+                    const popupContent = '<b>' + escapeHtml(point.title) + '</b><br>' +
+                        escapeHtml(point.desc) + '<br><br>' +
+                        '<button class="delete-popup-btn" onclick="window.deletePoint(\'' + point.id + '\')">🗑 Удалить</button>';
+                    
+                    L.marker([point.lat, point.lng], { icon: icon }).addTo(markersLayer).bindPopup(popupContent);
+                });
+        }
+
+        function loadPoints() {
+          const statusEl = document.getElementById('map-status');
+            allPoints = JSON.parse(localStorage.getItem('sunnyCityPoints')) || defaultPoints;
+            renderAllMarkers();
+            statusEl.textContent = "💡 Нажмите на карту, чтобы выбрать место";
+        }
+
+        window.deletePoint = function(id) {
+            if (!confirm('Удалить эту метку?')) return;
+            allPoints = allPoints.filter(function(p) { return String(p.id) !== String(id); });
+            renderAllMarkers();
+            localStorage.setItem('sunnyCityPoints', JSON.stringify(allPoints));
+        };
+
+        document.querySelectorAll('.filter-btn').forEach(function(btn) {
+            btn.addEventListener('click', function() {
+                document.querySelectorAll('.filter-btn').forEach(function(b) { b.classList.remove('active'); });
+                this.classList.add('active');
+                currentFilter = this.getAttribute('data-filter');
+                renderAllMarkers();
+            });
+        });
+
+        let tempMarker = null;
+        const latInput = document.getElementById('lat');
+        const lngInput = document.getElementById('lng');
+        const coordsStatus = document.getElementById('coords-status');
+
+        map.on('click', function(e) {
+            latInput.value = e.latlng.lat.toFixed(5);
+            lngInput.value = e.latlng.lng.toFixed(5);
+            coordsStatus.textContent = "✅ Место выбрано! Заполните поля ниже";
+            if (tempMarker) {
+                tempMarker.setLatLng(e.latlng);
+            } else {
+                tempMarker = L.marker(e.latlng, { icon: tempIcon }).addTo(map);
+            }
+        });
+
+        document.getElementById('point-form').addEventListener('submit', function(e) {
+            e.preventDefault();
+            if (!latInput.value || !lngInput.value) {
+                alert('Сначала нажмите на карту, чтобы выбрать место!');
+                return;
+            }
+
+            const newPoint = {
+                id: 'pt-' + Date.now(),
+                lat: parseFloat(latInput.value),
+                lng: parseFloat(lngInput.value),
+                type: document.getElementById('point-type').value,
+                title: document.getElementById('point-title').value.trim(),
+                desc: document.getElementById('point-desc').value.trim()
+            };
+
+            allPoints.push(newPoint);
+            renderAllMarkers();
+            localStorage.setItem('sunnyCityPoints', JSON.stringify(allPoints));
+
+            if (tempMarker) {
+                map.removeLayer(tempMarker);
+                tempMarker = null;
+            }
+            
+            document.getElementById('point-form').reset();
+            latInput.value = '';
+            lngInput.value = '';
+            coordsStatus.textContent = "🎉 Готово! Метка на карте";
+        });
+
+        loadPoints();
+    </script>
+</body>
+</html>
